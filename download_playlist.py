@@ -1,12 +1,9 @@
 import os
 import time
-import requests
-import json
 import re
 from yt_dlp import YoutubeDL
 from mutagen.oggopus import OggOpus
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import scrape_musi
 
 # ================= CONFIG =================
 
@@ -87,14 +84,13 @@ def write_youtube_id(filepath, video_id):
         print(f"[WARN] Failed writing YOUTUBE_ID: {e}")
 
 
-def download_musi_playlist(playlist_url, user_playlist_title=None):
-    playlist_title, video_ids = scrape_musi.scrape_musi(playlist_url)
-    playlist_title = user_playlist_title or playlist_title
+def download_playlist(video_ids, playlist_title):
 
     target_folder = os.path.join(DOWNLOAD_MUSIC_ROOT, playlist_title)
     os.makedirs(target_folder, exist_ok=True)
 
-    video_urls = [f"https://youtube.com/watch?v={vid}" for vid in video_ids]
+
+    #video_urls = [f"https://youtube.com/watch?v={vid}" for vid in video_ids]
 
     # ---------- Progress tracker ----------
 
@@ -102,7 +98,7 @@ def download_musi_playlist(playlist_url, user_playlist_title=None):
         "done": 0,
         "times": [],
         "last_finish": time.time(),
-        "num_videos": len(video_urls)
+        "num_videos": len(video_ids)
     }
     
     def metadata_hook(d):
@@ -188,10 +184,14 @@ def download_musi_playlist(playlist_url, user_playlist_title=None):
     
     def download_worker(url_chunk):
         with CleanTitleYDL(ytdlp_opts) as ydl:
-            ydl.download(url_chunk)
-
-    chunk_size = max(1, len(video_urls) // MAX_WORKERS)
-    chunks = [video_urls[i:i+chunk_size] for i in range(0, len(video_urls), chunk_size)]
+            for url in url_chunk:
+                try:
+                    ydl.download(url)
+                except Exception as e:
+                    print("\nDownload failed: ", e)
+    
+    chunk_size = max(1, len(video_ids) // MAX_WORKERS)
+    chunks = [video_ids[i:i+chunk_size] for i in range(0, len(video_ids), chunk_size)]
     
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
         futures = [executor.submit(download_worker, chunk) for chunk in chunks]
@@ -203,27 +203,6 @@ def download_musi_playlist(playlist_url, user_playlist_title=None):
 
 
 if __name__ == "__main__":
-    url = input("Musi playlist URL: ").strip()
-    if not url:
-        raise SystemExit("No URL given")
-
-    mode_options = ["Single link", "Youtube playlist", "Musi playlist", "Custom playlist"]
-    print("Select mode (number): ")
-    for i, opt in enumerate(mode_options):
-        print(f"{i}. {opt}")
-
-    while True:
-        mode = input("-")
-        try:
-            mode = int(mode)
-            if 1 <= mode <= len(mode_options):
-                break
-        except ValueError:
-            pass
-        
-        print("Invalid number")
-
-    name = input("Custom playlist name (optional): ").strip() or None
-    download_musi_playlist(url, name)
+    download_playlist(input("Url: "), input("Playlist title: "))
 
 #6uzztu
