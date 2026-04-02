@@ -89,9 +89,6 @@ def download_playlist(video_ids, playlist_title):
     target_folder = os.path.join(DOWNLOAD_MUSIC_ROOT, playlist_title)
     os.makedirs(target_folder, exist_ok=True)
 
-
-    #video_urls = [f"https://youtube.com/watch?v={vid}" for vid in video_ids]
-
     # ---------- Progress tracker ----------
 
     progress_state = {

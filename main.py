@@ -4,13 +4,18 @@ import beets_finalize
 import export
 import os
 
+LIB_ROOT = "/mnt/Share/Media/Music/Library/"
+OUT_DIR = "/mnt/Share/Media/Music/Playlists/"
 
 def get_input(text, validate=None, parse=None):
     # text = input text
     # validate = rule for checking if the input is acceptable
     # parse = parsing input after validating
     while True:
-        raw = input(text).strip()
+        if text is None:
+            raw = input().strip()
+        else:
+            raw = input(text).strip()
         try:
             if validate:
                 validate(raw)
@@ -80,25 +85,29 @@ if __name__ == "__main__":
     for i, opt in enumerate(mode_options):
         print(f"{i+1}. {opt[0]}")
 
-    while True:
-        mode = input("-")
-        try:
-            mode = int(mode)
-            if 1 <= mode <= len(mode_options):
-                break
-        except ValueError:
-            pass
-        print("Invalid number")
+    def in_range(x):
+        if not(1 <= int(x) <= len(mode_options)):
+            raise Exception("Invalid number")
+    
+    mode = get_input("- ", in_range, lambda x: int(x))
     
     # DOWNLOAD
-    print(f"Selected {mode_options[mode-1][0]}")
-    mode_options[mode-1][1]()
+    print(f"Selected {mode_options[mode-1][0]}") # type: ignore
+    video_ids, playlist_title = mode_options[mode-1][1]() # type: ignore
+
+    with open("last_download.txt", "w") as f:
+        for id in video_ids:
+            f.write(id + '\n')
 
     # LIBRARY IMPORT
+    print("Running beets...")
+    os.makedirs(LIB_ROOT, exist_ok=True)
     beets_finalize.run_beets_acoustid()
     beets_finalize.manual_review()
     beets_finalize.run_beets_from_filename()
 
     # M3U PLAYLIST EXPORT
-
+    print("Exporting playlist to .m3u file...")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    export.export_m3u(playlist_name=playlist_title, video_ids=video_ids, library_root=LIB_ROOT, out_dir=OUT_DIR)
 
