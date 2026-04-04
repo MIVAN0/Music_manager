@@ -172,12 +172,17 @@ def download_playlist(video_ids, playlist_title, incoming_dir, archive_path):
     }
     
     def download_worker(url_chunk):
-        with CleanTitleYDL(ytdlp_opts) as ydl: # type: ignore
-            for url in url_chunk:
-                try:
-                    ydl.download(url)
-                except Exception as e:
-                    print("\nDownload failed: ", e)
+        try:
+            with CleanTitleYDL(ytdlp_opts) as ydl:  # type: ignore
+                for url in url_chunk:
+                    try:
+                        ydl.download(url)
+                    except BaseException as e:
+                        if isinstance(e, KeyboardInterrupt):
+                            raise
+                        print("\nDownload failed: ", e)
+        except Exception as e:
+            print("\nWorker crashed: ", e)
     
     chunk_size = max(1, len(video_ids) // MAX_WORKERS)
     chunks = [video_ids[i:i+chunk_size] for i in range(0, len(video_ids), chunk_size)]
@@ -189,5 +194,7 @@ def download_playlist(video_ids, playlist_title, incoming_dir, archive_path):
                 future.result()
             except Exception as e:
                 print("\nDownload failed:", e)
+    
+    print("\nDownload finished")
 
 #6uzztu

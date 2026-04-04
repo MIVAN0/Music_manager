@@ -5,6 +5,12 @@ import export
 import os
 import toml
 from pathlib import Path
+from sys import exit
+
+
+def exit_program():
+    print("Goodbye")
+    exit()
 
 
 def get_input(text, validate=None, parse=None):
@@ -28,7 +34,7 @@ def get_input(text, validate=None, parse=None):
 
 
 def select_option(options):
-    print("Select mode (number): ")
+    print("\nSelect mode (number): ")
     for i, opt in enumerate(options):
         print(f"{i+1}. {opt[0]}")
 
@@ -44,23 +50,26 @@ def select_option(options):
 
 def set_root_dir():
     def path_exists(x):
+        if x[-1] != '/':
+            x += '/'
         if not os.path.isdir(x):
             raise Exception("Path does not exist or is invalid")
     
     root = get_input("Input root directory path ('Incoming', 'Library' and 'Playlist' directories will be made in it)\n- ", validate=path_exists)
 
-    settings_path = Path("settings.toml")
-    settings_path.touch(exist_ok=True)
+    settings = {
+        "dirs": {
+            "root": root,
+            "incoming": os.path.join(root, "Incoming/"),
+            "library": os.path.join(root, "Library/"),
+            "playlists": os.path.join(root, "Playlists/")
+        },
+        "paths": {
+            "archive": os.path.join(root, "Incoming/.downloaded.txt")
+        }
+    }
 
-    with open("setting.toml", "r") as f:
-        settings = toml.load(f)
-    
-    settings["dirs"]["root"] = root
-    settings["dirs"]["incoming"] = os.path.join(root, "Incoming/")
-    settings["dirs"]["library"] = os.path.join(root, "Library/")
-    settings["dirs"]["playlists"] = os.path.join(root, "Playlists/")
-    settings["paths"]["archive"] = os.path.join(root, "Incoming/.downloaded.txt")
-
+    Path("settings.toml").touch(exist_ok=True)
     with open("settings.toml", "w") as f:
         toml.dump(settings, f)
 
@@ -149,9 +158,9 @@ def download_main():
         settings = toml.load(f)
     
     mode = select_option([("Single song", download_single_song), 
-                        ("Youtube playlist", download_youtube_playlist),
-                        ("Musi playlist", download_musi_playlist),
-                        ("Custom playlist", download_custom_playlist)])
+                          ("Youtube playlist", download_youtube_playlist),
+                          ("Musi playlist", download_musi_playlist),
+                          ("Custom playlist", download_custom_playlist)])
     # DOWNLOAD
     video_ids, playlist_title = mode[1]() # type: ignore
 
@@ -160,18 +169,27 @@ def download_main():
             f.write(id + '\n')
 
     # LIBRARY IMPORT
+    lib_import = select_option([("Import to library with beets", True),
+                                ("Skip", False)])
+    if not lib_import[1]:
+        return
     print("Running beets...")
     beets_finalize.run_beets_acoustid(settings["dirs"]["incoming"])
     beets_finalize.manual_review(settings["dirs"]["incoming"])
     beets_finalize.run_beets_from_filename(settings["dirs"]["incoming"])
 
     # M3U PLAYLIST EXPORT
+    playlist_export = select_option([("Export playlist to .m3u file", True),
+                                     ("Skip", False)])
+    if not playlist_export[1]:
+        return
     print("Exporting playlist to .m3u file...")
-    download_playlist.download_playlist(video_ids, playlist_title, incoming_dir=settings["dirs"]["incoming"], archive_path=settings["paths"]["archive"])
+    export.export_m3u(playlist_name=playlist_title, video_ids=video_ids, library_root=settings["dirs"]["library"], out_dir=settings["dirs"]["playlists"])
 
 
 def settings_main():
-    mode = select_option([("Set root directory", set_root_dir)])
+    mode = select_option([("Set root directory", set_root_dir),
+                          ("Exit", lambda: None)])
     mode[1]()
     pass
 
@@ -188,8 +206,7 @@ if __name__ == "__main__":
     while True:
         print("\033[H\033[J") # Clear terminal
         mode = select_option([("Download songs", download_main),
-                            ("Settings", settings_main),
-                            ("Help", help_main)])
+                              ("Settings", settings_main),
+                              ("Help", help_main),
+                              ("Exit", exit_program)])
         mode[1]()
-    
-    input("Press ENTER to exit...")
