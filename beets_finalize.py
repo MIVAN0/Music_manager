@@ -4,24 +4,23 @@ import re
 from pathlib import Path
 from mutagen import File as MutagenFile
 
-INCOMING_DIR = "/mnt/Share/Media/Music/Incoming"
 SUPPORTED_EXTS = (".opus", ".ogg", ".flac", ".m4a", ".mp3")
 AUTHOR_TITLE_RE = re.compile(r"^.+\s[-–]\s.+$")
 
 
-def run_beets_acoustid():
+def run_beets_acoustid(incoming_dir):
     print("\n=== Pass 1: AcoustID fingerprint import ===\n")
-    subprocess.run(["beet", "import", "--quiet", INCOMING_DIR])
+    subprocess.run(["beet", "import", "--quiet", incoming_dir])
 
 
-def run_beets_from_filename():
+def run_beets_from_filename(incoming_dir):
     print("\n=== Pass 2: Filename-based import ===\n")
-    subprocess.run(["beet", "import", "--noautotag", "--quiet", INCOMING_DIR])
+    subprocess.run(["beet", "import", "--noautotag", "--quiet", incoming_dir])
 
 
-def collect_remaining_files():
+def collect_remaining_files(incoming_dir):
     files = []
-    for root, _, filenames in os.walk(INCOMING_DIR):
+    for root, _, filenames in os.walk(incoming_dir):
         for f in filenames:
             if f.lower().endswith(SUPPORTED_EXTS):
                 files.append(Path(root) / f)
@@ -49,8 +48,8 @@ def write_tags(path):
         print(f"  [WARN] Could not write tags: {e}")
 
 
-def manual_review():
-    files = collect_remaining_files()
+def manual_review(incoming_dir):
+    files = collect_remaining_files(incoming_dir)
     if not files:
         print("\nNo files remaining in Incoming.")
         return
@@ -84,12 +83,13 @@ def manual_review():
 
 
 def main():
-    if not os.path.isdir(INCOMING_DIR):
-        raise SystemExit(f"Incoming dir not found: {INCOMING_DIR}")
+    incoming_dir = input("Incoming dir:\n-")
+    if not os.path.isdir(incoming_dir):
+        raise SystemExit(f"Incoming dir not found: {incoming_dir}")
 
-    run_beets_acoustid()
-    manual_review()
-    run_beets_from_filename()
+    run_beets_acoustid(incoming_dir)
+    manual_review(incoming_dir)
+    run_beets_from_filename(incoming_dir)
 
     print("\nDone.")
 

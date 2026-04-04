@@ -5,22 +5,12 @@ from yt_dlp import YoutubeDL
 from mutagen.oggopus import OggOpus
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# ================= CONFIG =================
-
-DOWNLOAD_MUSIC_ROOT = "/mnt/Share/Media/Music/Incoming"
-ARCHIVE_PATH = os.path.join(DOWNLOAD_MUSIC_ROOT, ".downloaded.txt")
-
-AUDIO_CODEC = "opus"
-AUDIO_QUALITY = "96"
-
-MAX_WORKERS = 4
-
-# =========================================
 
 class CleanTitleYDL(YoutubeDL):
     def prepare_filename(self, info_dict, *args, **kwargs):
         info_dict["title"] = fix_title(info_dict)
         return super().prepare_filename(info_dict, *args, **kwargs)
+
 
 def fix_title(info):
     title = info.get("title", "")
@@ -68,7 +58,6 @@ def fix_title(info):
     return title
 
 
-
 def write_youtube_id(filepath, video_id):
     # Check if the download is finished
     if not filepath or not filepath.endswith(".opus"):
@@ -84,9 +73,12 @@ def write_youtube_id(filepath, video_id):
         print(f"[WARN] Failed writing YOUTUBE_ID: {e}")
 
 
-def download_playlist(video_ids, playlist_title):
-
-    target_folder = os.path.join(DOWNLOAD_MUSIC_ROOT, playlist_title)
+def download_playlist(video_ids, playlist_title, incoming_dir, archive_path):
+    AUDIO_CODEC = "opus"
+    AUDIO_QUALITY = "96"
+    MAX_WORKERS = 4
+    
+    target_folder = os.path.join(incoming_dir, playlist_title)
     os.makedirs(target_folder, exist_ok=True)
 
     # ---------- Progress tracker ----------
@@ -158,7 +150,7 @@ def download_playlist(video_ids, playlist_title):
         "concurrent_fragment_downloads": 4,
 
         # Deduplication
-        "download_archive": ARCHIVE_PATH,
+        "download_archive": archive_path,
         "noplaylist": True,
 
         # Keep filenames readable
@@ -180,7 +172,7 @@ def download_playlist(video_ids, playlist_title):
     }
     
     def download_worker(url_chunk):
-        with CleanTitleYDL(ytdlp_opts) as ydl:
+        with CleanTitleYDL(ytdlp_opts) as ydl: # type: ignore
             for url in url_chunk:
                 try:
                     ydl.download(url)
@@ -197,9 +189,5 @@ def download_playlist(video_ids, playlist_title):
                 future.result()
             except Exception as e:
                 print("\nDownload failed:", e)
-
-
-if __name__ == "__main__":
-    download_playlist(input("Url: "), input("Playlist title: "))
 
 #6uzztu

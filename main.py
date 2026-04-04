@@ -3,9 +3,9 @@ import scrape_musi
 import beets_finalize
 import export
 import os
+import toml
+from pathlib import Path
 
-LIB_ROOT = "/mnt/Share/Media/Music/Library/"
-OUT_DIR = "/mnt/Share/Media/Music/Playlists/"
 
 def get_input(text, validate=None, parse=None):
     # text = input text
@@ -27,7 +27,67 @@ def get_input(text, validate=None, parse=None):
     return value
 
 
+def select_option(options):
+    print("Select mode (number): ")
+    for i, opt in enumerate(options):
+        print(f"{i+1}. {opt[0]}")
+
+    def in_range(x):
+        if not(1 <= int(x) <= len(options)):
+            raise Exception("Invalid number")
+    
+    mode = get_input("- ", in_range, lambda x: int(x))
+    
+    print(f"Selected {options[mode-1][0]}") # type: ignore
+    return options[mode-1] # type: ignore
+
+
+def set_root_dir():
+    def path_exists(x):
+        if not os.path.isdir(x):
+            raise Exception("Path does not exist or is invalid")
+    
+    root = get_input("Input root directory path ('Incoming', 'Library' and 'Playlist' directories will be made in it)\n- ", validate=path_exists)
+
+    settings_path = Path("settings.toml")
+    settings_path.touch(exist_ok=True)
+
+    with open("setting.toml", "r") as f:
+        settings = toml.load(f)
+    
+    settings["dirs"]["root"] = root
+    settings["dirs"]["incoming"] = os.path.join(root, "Incoming/")
+    settings["dirs"]["library"] = os.path.join(root, "Library/")
+    settings["dirs"]["playlists"] = os.path.join(root, "Playlists/")
+    settings["paths"]["archive"] = os.path.join(root, "Incoming/.downloaded.txt")
+
+    with open("settings.toml", "w") as f:
+        toml.dump(settings, f)
+
+
+def create_main_tree():
+    with open("settings.toml", "r") as f:
+        settings = toml.load(f)
+    
+    ROOT = settings["dirs"]["root"]
+    INCOMING_DIR = settings["dirs"]["incoming"]
+    LIBRARY_DIR = settings["dirs"]["library"]
+    PLAYLISTS_DIR = settings["dirs"]["playlists"]
+    ARCHIVE_PATH = settings["paths"]["archive"]
+
+    for dir in [ROOT, INCOMING_DIR, LIBRARY_DIR, PLAYLISTS_DIR]:
+        if not os.path.isdir(dir):
+            os.mkdir(dir)
+    
+    for path in [ARCHIVE_PATH]:
+        if not os.path.exists(path):
+            Path(path).touch()
+
+
 def download_musi_playlist():
+    with open("settings.toml", "r") as f:
+        settings = toml.load(f)
+    
     def not_none(x):
         if x is None:
             raise Exception("No URL given")
@@ -35,22 +95,25 @@ def download_musi_playlist():
     playlist_title, video_ids = get_input("Musi playlist URL:\n- ", validate=not_none, parse=scrape_musi.scrape_musi)
     playlist_title = input(f"Enter playlist title (current: {playlist_title}): ").strip() or playlist_title
 
-    download_playlist.download_playlist(video_ids, playlist_title)
+    download_playlist.download_playlist(video_ids, playlist_title, incoming_dir=settings["dirs"]["incoming"], archive_path=settings["paths"]["archive"])
     
     return video_ids, playlist_title
 
 
 def download_single_song():
+    with open("settings.toml", "r") as f:
+        settings = toml.load(f)
+    
     def not_none(x):
         if x is None:
             raise Exception("No URL given")
     def get_id(x):
         return x.split('=')[1].split('&')[0]
-    video_id = get_input("Youtube URL:\n- ", validate=not_none, parse=get_id)
+    video_ids = [get_input("Youtube URL:\n- ", validate=not_none, parse=get_id)]
     
-    download_playlist.download_playlist(video_id, "Single downloads")
+    download_playlist.download_playlist(video_ids, "Single downloads", incoming_dir=settings["dirs"]["incoming"], archive_path=settings["paths"]["archive"])
     
-    return [video_id], "Single downloads"
+    return video_ids, "Single downloads"
 
 
 def download_youtube_playlist():
@@ -58,11 +121,14 @@ def download_youtube_playlist():
 
 
 def download_custom_playlist():
+    with open("settings.toml", "r") as f:
+        settings = toml.load(f)
+    
     def extract_urls(path):
         video_ids = []
         try:
             with open(path) as f:
-                urls = f.readlines()
+                urls = f.read().splitlines()
             for i in range(len(urls)):
                 video_ids.append(urls[i].split("/")[-1])
             
@@ -73,27 +139,21 @@ def download_custom_playlist():
     video_ids = get_input("File path (.txt):\n- ", validate=os.path.exists, parse=extract_urls)
     playlist_title = input(f"Enter playlist title:\n- ")
 
-    download_playlist.download_playlist(video_ids, playlist_title)
+    download_playlist.download_playlist(video_ids, playlist_title, incoming_dir=settings["dirs"]["incoming"], archive_path=settings["paths"]["archive"])
     
     return video_ids, playlist_title
 
 
-
-if __name__ == "__main__":
-    mode_options = [("Single song", download_single_song), ("Youtube playlist", download_youtube_playlist), ("Musi playlist", download_musi_playlist), ("Custom playlist", download_custom_playlist)]
-    print("Select mode (number): ")
-    for i, opt in enumerate(mode_options):
-        print(f"{i+1}. {opt[0]}")
-
-    def in_range(x):
-        if not(1 <= int(x) <= len(mode_options)):
-            raise Exception("Invalid number")
+def download_main():
+    with open("settings.toml", "r") as f:
+        settings = toml.load(f)
     
-    mode = get_input("- ", in_range, lambda x: int(x))
-    
+    mode = select_option([("Single song", download_single_song), 
+                        ("Youtube playlist", download_youtube_playlist),
+                        ("Musi playlist", download_musi_playlist),
+                        ("Custom playlist", download_custom_playlist)])
     # DOWNLOAD
-    print(f"Selected {mode_options[mode-1][0]}") # type: ignore
-    video_ids, playlist_title = mode_options[mode-1][1]() # type: ignore
+    video_ids, playlist_title = mode[1]() # type: ignore
 
     with open("last_download.txt", "w") as f:
         for id in video_ids:
@@ -101,13 +161,35 @@ if __name__ == "__main__":
 
     # LIBRARY IMPORT
     print("Running beets...")
-    os.makedirs(LIB_ROOT, exist_ok=True)
-    beets_finalize.run_beets_acoustid()
-    beets_finalize.manual_review()
-    beets_finalize.run_beets_from_filename()
+    beets_finalize.run_beets_acoustid(settings["dirs"]["incoming"])
+    beets_finalize.manual_review(settings["dirs"]["incoming"])
+    beets_finalize.run_beets_from_filename(settings["dirs"]["incoming"])
 
     # M3U PLAYLIST EXPORT
     print("Exporting playlist to .m3u file...")
-    os.makedirs(OUT_DIR, exist_ok=True)
-    export.export_m3u(playlist_name=playlist_title, video_ids=video_ids, library_root=LIB_ROOT, out_dir=OUT_DIR)
+    download_playlist.download_playlist(video_ids, playlist_title, incoming_dir=settings["dirs"]["incoming"], archive_path=settings["paths"]["archive"])
 
+
+def settings_main():
+    mode = select_option([("Set root directory", set_root_dir)])
+    mode[1]()
+    pass
+
+
+def help_main():
+    print("Not yet implemented")
+
+
+if __name__ == "__main__":
+    if not os.path.exists("settings.toml"):
+        set_root_dir()
+    create_main_tree()
+
+    while True:
+        print("\033[H\033[J") # Clear terminal
+        mode = select_option([("Download songs", download_main),
+                            ("Settings", settings_main),
+                            ("Help", help_main)])
+        mode[1]()
+    
+    input("Press ENTER to exit...")

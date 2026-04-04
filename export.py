@@ -4,7 +4,7 @@ import os
 
 def extract_youtube_id(path):
     audio = File(path)
-    return audio.get("YOUTUBE_ID", [None])[0]
+    return audio.get("YOUTUBE_ID", [None])[0] # type: ignore
 
 def export_m3u(playlist_name, video_ids, library_root, out_dir):
     out = Path(out_dir) / f"{playlist_name}.m3u"
