@@ -18,7 +18,7 @@ def run_beets_from_filename(incoming_dir):
     subprocess.run(["beet", "import", "--noautotag", "--quiet", incoming_dir])
 
 
-def collect_remaining_files(incoming_dir):
+def collect_remaining_files(incoming_dir) -> list[Path]:
     files = []
     for root, _, filenames in os.walk(incoming_dir):
         for f in filenames:
@@ -55,15 +55,27 @@ def manual_review(incoming_dir):
         return
 
     print(f"\n=== Manual review: {len(files)} file(s) ===")
-    print("Press Enter to accept, or type a new name as 'Artist - Title'\n")
+    print("Press Enter to accept, or type a new name'\n")
 
     try:
         for filepath in files:
+            print(f"{filepath.name}")
+            
             stem = filepath.stem
             ext = filepath.suffix
 
-            print(f"  {filepath.name}")
-            new_stem = input("  > ").strip()
+            if filepath.name.count("-") == 0:
+                old_artist, old_title = "", filepath.name
+            else:
+                old_artist, old_title = filepath.name.split(" - ")
+            
+            new_artist = input(f"  > Artist (current: {old_artist}): ").strip()
+            new_artist = old_artist if new_artist is None else new_artist
+
+            new_title = input(f"  > Title (current: {old_title}): ").strip()
+            new_title = old_title if new_title is None else new_title
+
+            new_stem = f"{new_artist} - {new_title}"
 
             if not new_stem or new_stem == stem:
                 write_tags(filepath)
