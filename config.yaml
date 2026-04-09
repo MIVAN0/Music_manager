@@ -1,0 +1,21 @@
+import:
+  singletons: yes
+  autotag: yes
+  copy: no
+  move: yes
+  write: yes
+  quiet: yes
+  quiet_fallback: skip
+  resume: yes
+
+match:
+  strong_rec_thresh: 0.65
+
+plugins: chroma
+
+acoustid:
+  apikey: 
+
+paths:
+  singleton: $artist/$title
+  default: $artist/$album/$title
