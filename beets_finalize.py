@@ -10,12 +10,12 @@ AUTHOR_TITLE_RE = re.compile(r"^.+\s[-–]\s.+$")
 
 def run_beets_acoustid(incoming_dir):
     print("\n=== Pass 1: AcoustID fingerprint import ===\n")
-    subprocess.run(["beet", "import", "--quiet", incoming_dir])
+    subprocess.run(["beet",  "--config", "config.yaml", "import", "--quiet", incoming_dir])
 
 
 def run_beets_from_filename(incoming_dir):
     print("\n=== Pass 2: Filename-based import ===\n")
-    subprocess.run(["beet", "import", "--noautotag", "--quiet", incoming_dir])
+    subprocess.run(["beet",  "--config", "config.yaml", "import", "--noautotag", "--quiet", incoming_dir])
 
 
 def collect_remaining_files(incoming_dir) -> list[Path]:
@@ -70,14 +70,14 @@ def manual_review(incoming_dir):
                 old_artist, old_title = filepath.name.split(" - ")
             
             new_artist = input(f"  > Artist (current: {old_artist}): ").strip()
-            new_artist = old_artist if new_artist is None else new_artist
+            new_artist = old_artist if not new_artist else new_artist
 
             new_title = input(f"  > Title (current: {old_title}): ").strip()
-            new_title = old_title if new_title is None else new_title
+            new_title = old_title if not new_title else new_title
 
             new_stem = f"{new_artist} - {new_title}"
 
-            if not new_stem or new_stem == stem:
+            if new_stem == stem:
                 write_tags(filepath)
                 continue
 
