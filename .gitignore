@@ -1,0 +1,9 @@
+Music_manager.code-workspace
+__pycache__/
+other/
+build/
+dist/
+settings.toml
+main.spec
+tempCodeRunnerFile.py
+clean.py
