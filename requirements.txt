@@ -7,8 +7,9 @@ charset-normalizer==3.4.4
 confuse==2.2.0
 filetype==1.2.0
 idna==3.11
+imageio-ffmpeg==0.6.0
 jellyfish==1.2.1
-lap==0.5.12
+lapx
 llvmlite==0.46.0
 mediafile==0.14.0
 mutagen==1.47.0

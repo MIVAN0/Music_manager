@@ -1,6 +1,7 @@
 import os
 import time
 import re
+from imageo_ffmpeg import get_ffmpeg_exe
 from yt_dlp import YoutubeDL
 from mutagen.oggopus import OggOpus
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -161,6 +162,7 @@ def download_playlist(video_ids, playlist_title, incoming_dir, archive_path):
         "postprocessor_hooks": [yt_id_hook],
 
         # Postprocessing
+        "ffmpeg_location": get_ffmpeg_exe(),
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
