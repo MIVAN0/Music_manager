@@ -1,12 +1,14 @@
-import download_playlist
-import scrape_musi
-import beets_finalize
-import export
+import source.download_playlist as download_playlist
+import source.scrape_musi as scrape_musi
+import source.beets_finalize as beets_finalize
+import source.export as export
 import os
 import toml
 from pathlib import Path
 from sys import exit
 
+DIR_PATH = os.path.dirname(os.path.realpath(__file__))
+SETTINGS_PATH = os.path.join(DIR_PATH, "config", "settings.toml")
 
 def exit_program():
     print("Goodbye")
@@ -69,13 +71,13 @@ def set_root_dir():
         }
     }
 
-    Path("settings.toml").touch(exist_ok=True)
-    with open("settings.toml", "w") as f:
+    Path(SETTINGS_PATH).touch(exist_ok=True)
+    with open(SETTINGS_PATH, "w") as f:
         toml.dump(settings, f)
 
 
 def create_main_tree():
-    with open("settings.toml", "r") as f:
+    with open(SETTINGS_PATH, "r") as f:
         settings = toml.load(f)
     
     ROOT = settings["dirs"]["root"]
@@ -94,7 +96,7 @@ def create_main_tree():
 
 
 def download_musi_playlist():
-    with open("settings.toml", "r") as f:
+    with open(SETTINGS_PATH, "r") as f:
         settings = toml.load(f)
     
     def not_none(x):
@@ -110,7 +112,7 @@ def download_musi_playlist():
 
 
 def download_single_song():
-    with open("settings.toml", "r") as f:
+    with open(SETTINGS_PATH, "r") as f:
         settings = toml.load(f)
     
     def not_none(x):
@@ -130,7 +132,7 @@ def download_youtube_playlist():
 
 
 def download_custom_playlist():
-    with open("settings.toml", "r") as f:
+    with open(SETTINGS_PATH, "r") as f:
         settings = toml.load(f)
     
     def extract_urls(path):
@@ -154,7 +156,7 @@ def download_custom_playlist():
 
 
 def download_main():
-    with open("settings.toml", "r") as f:
+    with open(SETTINGS_PATH, "r") as f:
         settings = toml.load(f)
     
     mode = select_option([("Single song", download_single_song), 
@@ -191,15 +193,18 @@ def settings_main():
     mode = select_option([("Set root directory", set_root_dir),
                           ("Exit", lambda: None)])
     mode[1]()
-    pass
 
 
 def help_main():
     print("Not yet implemented")
 
 
+def set_settings_path(path):
+    global SETTINGS_PATH
+    SETTINGS_PATH = path
+
 if __name__ == "__main__":
-    if not os.path.exists("settings.toml"):
+    if not os.path.exists(SETTINGS_PATH):
         set_root_dir()
     create_main_tree()
 

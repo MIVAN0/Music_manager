@@ -28,4 +28,4 @@ if __name__ == '__main__':
     LIB_ROOT = "/mnt/Share/Media/Music/Library/"
     OUT_DIR = "/mnt/Share/Media/Music/Playlists/"
 
-    export_m3u("Peak Redoslijed", video_ids, LIB_ROOT, OUT_DIR)
+    export_m3u("Test", video_ids, LIB_ROOT, OUT_DIR)

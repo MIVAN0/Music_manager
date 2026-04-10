@@ -6,16 +6,16 @@ from mutagen import File as MutagenFile
 
 SUPPORTED_EXTS = (".opus", ".ogg", ".flac", ".m4a", ".mp3")
 AUTHOR_TITLE_RE = re.compile(r"^.+\s[-–]\s.+$")
-
+CONFIG_PATH = os.path.join("config", "config.yaml")
 
 def run_beets_acoustid(incoming_dir):
     print("\n=== Pass 1: AcoustID fingerprint import ===\n")
-    subprocess.run(["beet",  "--config", "config.yaml", "import", "--quiet", incoming_dir])
+    subprocess.run(["beet",  "--config", CONFIG_PATH, "import", "--quiet", incoming_dir])
 
 
 def run_beets_from_filename(incoming_dir):
     print("\n=== Pass 2: Filename-based import ===\n")
-    subprocess.run(["beet",  "--config", "config.yaml", "import", "--noautotag", "--quiet", incoming_dir])
+    subprocess.run(["beet",  "--config", CONFIG_PATH, "import", "--noautotag", "--quiet", incoming_dir])
 
 
 def collect_remaining_files(incoming_dir) -> list[Path]:
