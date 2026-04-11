@@ -7,18 +7,19 @@
     - [x] lap library might raise errors when installing
 
 + TASKS
-    - [x] Reorganize repo
     - [ ] Add more comments
+    - [ ] Remove file extensions from titles
+    - [ ] Remove test code
+    - [ ] Allow cookies for yt-dlp
+    - [ ] Implement rebuild_archive in main
+    - [x] Reorganize repo
     - [x] Add exporting to main
     - [x] Make inputs for root paths
     - [x] Make settings.txt for saving paths (library, incoming...)
     - [x] Remove up hardcoded paths
-    - [ ] Remove test code
     - [x] Separate author and title prompt in manual review mode
-    - [ ] Automate beets setup
-    - [ ] Automate setting acoustid API
-    - [ ] Allow cookies for yt-dlp
-    - [ ] Implement rebuild_archive in main
+    - [x] Automate beets setup
+    - [x] Automate setting acoustid API
 
 + EXTRAS
     - [ ] Switch prints to logging

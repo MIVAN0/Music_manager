@@ -8,7 +8,9 @@ from pathlib import Path
 from sys import exit
 
 DIR_PATH = os.path.dirname(os.path.realpath(__file__))
-SETTINGS_PATH = os.path.join(DIR_PATH, "config", "settings.toml")
+CONFIG_DIR = os.path.join(DIR_PATH, "config")
+BEETS_CONFIG_PATH = os.path.join(CONFIG_DIR, "config.yaml")
+SETTINGS_PATH = os.path.join(CONFIG_DIR, "settings.toml")
 
 def exit_program():
     print("Goodbye")
@@ -203,10 +205,39 @@ def set_settings_path(path):
     global SETTINGS_PATH
     SETTINGS_PATH = path
 
+
+def check_api_key():
+    with open(BEETS_CONFIG_PATH, 'r') as f:
+        while f.readline().strip() != "acoustid:": continue
+        key_line = f.readline().strip()
+    
+    if not key_line.split(':')[-1]:
+        return False
+    return True
+
+
+def set_api_key():
+    key = input("Go to https://acoustid.org/api-key and get an API key:\n-")
+    with open(BEETS_CONFIG_PATH, 'r') as f:
+        lines = f.readlines()
+
+    for i, line in enumerate(lines):
+        if line.strip() != "acoustid:": continue
+        lines[i+1] = lines[i+1].replace('\n', f"{key}\n")
+        break
+
+    with open(BEETS_CONFIG_PATH, 'w') as f:
+        f.writelines(lines)
+        
+
 if __name__ == "__main__":
     if not os.path.exists(SETTINGS_PATH):
         set_root_dir()
     create_main_tree()
+
+    if not check_api_key():
+        print("No AcoustID API key")
+        set_api_key()
 
     while True:
         print("\033[H\033[J") # Clear terminal
