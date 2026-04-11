@@ -7,3 +7,6 @@ settings.toml
 main.spec
 tempCodeRunnerFile.py
 clean.py
+last_download.txt
+source/config/config copy.yaml
+source/config/config.yaml
