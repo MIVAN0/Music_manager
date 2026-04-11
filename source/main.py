@@ -1,7 +1,7 @@
-import source.download_playlist as download_playlist
-import source.scrape_musi as scrape_musi
-import source.beets_finalize as beets_finalize
-import source.export as export
+import download_playlist as download_playlist
+import scrape_musi as scrape_musi
+import beets_finalize as beets_finalize
+import export as export
 import os
 import toml
 from pathlib import Path
@@ -62,12 +62,12 @@ def set_root_dir():
     settings = {
         "dirs": {
             "root": root,
-            "incoming": os.path.join(root, "Incoming/"),
-            "library": os.path.join(root, "Library/"),
-            "playlists": os.path.join(root, "Playlists/")
+            "incoming": os.path.join(root, "Incoming"),
+            "library": os.path.join(root, "Library"),
+            "playlists": os.path.join(root, "Playlists")
         },
         "paths": {
-            "archive": os.path.join(root, "Incoming/.downloaded.txt")
+            "archive": os.path.join(root, "Incoming", ".downloaded.txt")
         }
     }
 

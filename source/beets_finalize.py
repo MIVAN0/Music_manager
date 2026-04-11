@@ -6,7 +6,7 @@ from mutagen import File as MutagenFile
 
 SUPPORTED_EXTS = (".opus", ".ogg", ".flac", ".m4a", ".mp3")
 AUTHOR_TITLE_RE = re.compile(r"^.+\s[-–]\s.+$")
-CONFIG_PATH = os.path.join("config", "config.yaml")
+CONFIG_PATH = os.path.join("source", "config", "config.yaml")
 
 def run_beets_acoustid(incoming_dir):
     print("\n=== Pass 1: AcoustID fingerprint import ===\n")

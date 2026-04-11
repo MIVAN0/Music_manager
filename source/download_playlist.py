@@ -1,7 +1,7 @@
 import os
 import time
 import re
-from imageo_ffmpeg import get_ffmpeg_exe
+from imageio_ffmpeg import get_ffmpeg_exe
 from yt_dlp import YoutubeDL
 from mutagen.oggopus import OggOpus
 from concurrent.futures import ThreadPoolExecutor, as_completed
